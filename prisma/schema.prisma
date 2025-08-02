@@ -1,0 +1,90 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id            Int            @id @default(autoincrement())
+  title         String
+  description   String?
+  date          DateTime
+  time          String?
+  location      String?
+  points        Int
+  isMandatory   Boolean        @default(false)
+  organizer     String
+  registrations Registration[]
+  pointRecords  Point[]        @relation("EventPoints")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@map("events")
+}
+
+model Student {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password      String
+  totalPoints   Int            @default(0)
+  registrations Registration[]
+  pointRecords  Point[]        @relation("StudentPoints")
+  certificates  Certificate[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@map("students")
+}
+
+model Registration {
+  id            Int           @id @default(autoincrement())
+  studentId     Int
+  eventId       Int
+  qrCode        String?       @unique
+  isAttended    Boolean       @default(false)
+  student       Student       @relation(fields: [studentId], references: [id])
+  event         Event         @relation(fields: [eventId], references: [id])
+  attendance    Attendance?
+  certificate   Certificate?
+  createdAt     DateTime      @default(now())
+
+  @@map("registrations")
+}
+
+model Attendance {
+  id             Int           @id @default(autoincrement())
+  registrationId Int           @unique
+  checkInTime    DateTime      @default(now())
+  registration   Registration  @relation(fields: [registrationId], references: [id])
+  
+  @@map("attendance")
+}
+
+model Point {
+  id           Int       @id @default(autoincrement())
+  studentId    Int
+  eventId      Int
+  pointsEarned Int
+  student      Student   @relation("StudentPoints", fields: [studentId], references: [id])
+  event        Event     @relation("EventPoints", fields: [eventId], references: [id])
+  awardedAt    DateTime  @default(now())
+
+  @@map("points")
+}
+
+model Certificate {
+  id             Int           @id @default(autoincrement())
+  registrationId Int           @unique
+  studentId      Int
+  certificateUrl String
+  issuedAt       DateTime      @default(now())
+  registration   Registration  @relation(fields: [registrationId], references: [id])
+  student        Student       @relation(fields: [studentId], references: [id])
+
+  @@map("certificates")
+}
